@@ -24,6 +24,21 @@
 
 ; Use this signal code between two boards for their game ready
 .equ    SendReady = 0b11111111
+; Hand codes
+.equ    ROCK = 0                ; Rock
+.equ    PAPER = 1               ; Paper
+.equ    SCISSOR = 2             ; Scissor
+.equ    NONE = 3                ; Nothing picked yet
+
+;***********************************************************
+;*  Data Memory Variables
+;***********************************************************
+.dseg                           ; Data segment (SRAM)
+.org    $0200                   ; After LCD buffer ($0100-$011F)
+myHand:     .byte 1             ; My current hand
+oppHand:    .byte 1             ; Opponent's hand
+oppReady:   .byte 1             ; 1 = opponent sent ready
+btnPrev:    .byte 1             ; Last PD4 state (used later)
 
 ;***********************************************************
 ;*  Start of Code Segment
@@ -53,7 +68,7 @@ INIT:
 	out SPH, mpr           
 
 	; I/O Ports
-    ; Port B
+    ; Port B: LEDS
     in   mpr, DDRB           ; Read current PORTB direction
     ori  mpr, 0b11110000     ; Set Pb7-4 as outputs
     out  DDRB, mpr
@@ -62,7 +77,7 @@ INIT:
     andi mpr, 0b00001111 
     out  PORTB, mpr 
 
-    ; Port D
+    ; Port D: Buttons
     in   mpr, DDRD 
     andi mpr, 0b01001111        ; Clear PD7, PD5, PD4 for inputs
 	out  DDRD, mpr              
@@ -88,7 +103,7 @@ INIT:
 	ldi mpr, (1<<U2X1)      ; U2X1 = 1 -> double speed mode shift left by 1
 	sts UCSR1A, mpr         ; Store to control/status register A
 
-	; UCSR1B enable receiver, transmitter, and RX complete interrupt 
+	; UCSR1B enable RX complete interrupt, receiver, transmitter
 	ldi mpr, (1<<RXCIE1)|(1<<RXEN1)|(1<<TXEN1) ; the bit shifts are bits of UCSR1B
 	sts UCSR1B, mpr         ; UCSZ12 = 0 
 
@@ -119,18 +134,66 @@ MAIN:
 
 	;TODO: 
 	;Welcome screen
-	ldi  ZL, low(STRING_START<<1)    ; Z -> start of welcome text << 1 to double to get word addy
+	ldi  ZL, low(STRING_START<<1)    ; Z -> start of welcome text << 1 to double to get byte addy
 	ldi  ZH, high(STRING_START<<1)
 	rcall CopyLine1                  ; Copy first line
-    ldi ZL, low(STRING_START<<1)       ; Z points to "Please press PD7"
-    ldi ZH, high(STRING_START<<1)      ; High byte
     rcall CopyLine2                 ; Copy to LCD line 2 buffer
     rcall LCDWrite                  ; Show both lines
+
+WAIT_PD7:
+	sbic PIND, 7        ; Skip next if PD7 is pressed
+	rjmp WAIT_PD7       ; Not pressed keep checking
+
+	; PD7 pressed so tell opponent im ready
+    ldi  mpr, SendReady     ; Ready code 0b11111111 from above
+    rcall USART_Send        ; Send it
+	
+
 
 ;***********************************************************
 ;*	Functions and Subroutines
 ;***********************************************************
+;-----------------------------------------------------------
+; Func: USART_Receive (ISR)
+; Desc: Runs when a byte comes in on USART1. If its the
+;       ready code set oppReady, else its a hand so save it
+;-----------------------------------------------------------
+USART_Receive:
+	push mpr                       ; Save mpr og 
+	in   mpr, SREG                 ; Get status register ISR's cpi will change the flags, and MAIN needs its own flags back.
+	push mpr                       ; Save sreg
 
+	lds mpr, UDR1                 ; Load received byte to mpr
+	cpi mpr, SendReady                 ; Compare received byte to ready code
+	brne RX_DONE					; If not ready code, go to RX_DONE
+
+	ldi mpr, 1                       ; Set oppReady to 1
+	sts oppReady, mpr                ; Store to oppReady
+
+
+RX_DONE:
+
+	pop  mpr                        ; Restore sreg
+	out  SREG, mpr                  ; Restore status register
+	pop  mpr                        ; Restore mpr
+	reti                             ; Return from interrupt
+
+
+
+;-----------------------------------------------------------
+; Func: USART_Send
+; Desc: Sends byte in mpr over USART1. Waits until data
+;       register is empty first
+;-----------------------------------------------------------
+USART_Send:
+    push temp                       ; Save temp
+US_WAIT:
+    lds  temp, UCSR1A               ; Read status register A to temp 
+    sbrs temp, UDRE1                ; Skip next if data register empty UDRE1 = 1 which hardware controls
+    rjmp US_WAIT                    ; Keep waitin if not empty
+    sts  UDR1, mpr                  ; Send byte to USART1 data register
+    pop  temp                       ; Restore temp
+    ret                             ; Return
 
 ;-----------------------------------------------------------
 ; Func: CopyLine1 / CopyLine2
