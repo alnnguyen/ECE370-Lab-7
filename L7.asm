@@ -20,6 +20,7 @@
 ;*  Internal Register Definitions and Constants
 ;***********************************************************
 .def    mpr = r16               ; Multi-Purpose Register
+.def    temp = r20              ; Temp register / loop counter
 
 ; Use this signal code between two boards for their game ready
 .equ    SendReady = 0b11111111
@@ -116,13 +117,45 @@ INIT:
 ;***********************************************************
 MAIN:
 
-	;TODO: ???
-
-		rjmp	MAIN
+	;TODO: 
+	;Welcome screen
+	ldi  ZL, low(STRING_START<<1)    ; Z -> start of welcome text << 1 to double to get word addy
+	ldi  ZH, high(STRING_START<<1)
+	rcall CopyLine1                  ; Copy first line
+    ldi ZL, low(STRING_START<<1)       ; Z points to "Please press PD7"
+    ldi ZH, high(STRING_START<<1)      ; High byte
+    rcall CopyLine2                 ; Copy to LCD line 2 buffer
+    rcall LCDWrite                  ; Show both lines
 
 ;***********************************************************
 ;*	Functions and Subroutines
 ;***********************************************************
+
+
+;-----------------------------------------------------------
+; Func: CopyLine1 / CopyLine2
+; Desc: Copies 16 chars from program memory (Z) into LCD
+;       buffer line 1 ($0100) or line 2 ($0110)
+;-----------------------------------------------------------
+CopyLine1:
+    ldi  YL, low($0100)             ; Y -> line 1 buffer
+    ldi  YH, high($0100)            ; High byte
+    rjmp CopyStr                    ; Go copy
+CopyLine2:
+    ldi  YL, low($0110)             ; Y -> line 2 buffer
+    ldi  YH, high($0110)            ; High byte
+CopyStr:
+    push mpr                        ; Save mpr
+    push temp                       ; Save temp
+    ldi  temp, 16                   ; 16 chars per line
+CS_LOOP:
+    lpm  mpr, Z+                    ; Get char from program memory
+    st   Y+, mpr                    ; Put in LCD buffer
+    dec  temp                       ; One less char
+    brne CS_LOOP                    ; Loop until 16 done
+    pop  temp                       ; Restore temp
+    pop  mpr                        ; Restore mpr
+    ret                             ; Return
 
 ;***********************************************************
 ;*	Stored Program Data
