@@ -22,6 +22,13 @@
 .def    mpr = r16               ; Multi-Purpose Register
 .def    temp = r20              ; Temp register / loop counter
 
+.def waitcnt = r17              ;How many 20 ms chunks need to be counted during debounce
+.def ilcnt = r18                ;inner loop counter for debounce
+.def olcnt = r19                ;outer loop ocounter for debounce
+.def ledPat = r23               ;holds which of the 4 countdown leds PB7-4 are lit
+.def cdCount = r24              ;tracks how many of the 4 countdown steps are leftr
+.def allowIn = r25              ; latch flag, if high 1 then PD4 works
+
 ; Use this signal code between two boards for their game ready
 .equ    SendReady = 0b11111111
 ; Hand codes
@@ -29,6 +36,19 @@
 .equ    PAPER = 1               ; Paper
 .equ    SCISSOR = 2             ; Scissor
 .equ    NONE = 3                ; Nothing picked yet
+
+
+
+
+;Timer/counter 1 starting values. Using a 256 prescaler as it fits enough for a 1.5 second delay 
+;and doesn't have a decimal
+;8MHz/256 = 31,250 ticks per second, timer overflow at 65536, so subtract the total time needed from this
+; to get the starting point of the timer
+;   1.5 secs = 46875 so start at 18661
+;   0.5 secs = 15625 so start at 49911
+
+.equ TimerStart = 18661
+.equ TimerHalf = 49911
 
 ;***********************************************************
 ;*  Data Memory Variables
@@ -92,8 +112,11 @@ INIT:
 		;Set baudrate at 2400bps
 		;Enable receiver and transmitter
 		;Set frame format: 8 data bits, 2 stop bits
-	
+
+
 	; Baud rate formula in datsheet p.191 neeed UBRR1 = 416 for 8 MHz clcok with U2X1 = 1 (double mode)
+    ;With a 8 MHz clock and 2400 bit/sec, we wait 3,333.33 cycles per bit, 
+    ;since we are checking the bit 8 times (double speed) we wait ~416 cycles for every check
 	ldi mpr, high(416)      ; High byte of baud value
 	sts UBRR1H, mpr         ; High byte first
 	ldi mpr, low(416)       ; Load low byte of baud value
@@ -111,7 +134,9 @@ INIT:
 	ldi mpr, (1<<USBS1)|(1<<UCSZ11)|(1<<UCSZ10)
 	sts UCSR1C, mpr         ; UMSEL1 = 00, UPM1 = 00, UCPOL1 = 0
 
-	;TIMER/COUNTER1
+	
+    
+    ;TIMER/COUNTER1
 	;Set Normal mode is when WGM10-WGM13 are all set to 0 and prescale = 256 so it ticks every 31,250 counts/sec so 1.5 sec fits in 65536
     ldi mpr, 0
     sts TCCR1A, mpr 
@@ -121,10 +146,29 @@ INIT:
     sts TCCR1B, mpr
 	
 
-	; Other
+    ;Init the game variables
+    clr mpr     ;make mpr 0
+    sts oppReady, mpr       ;Opp is not ready yet
+    ldi mpr, NONE
+    sts myHand, mpr         ;start the game with no "play" chosen
+    sts oppHand, mpr        ;opp hand also starts unpicked
+    ldi mpr, (1<<4)         ;setting PD4 as not being hit
+    sts btnPrev, mpr
+    clr allowIn             ;locking PD4 until countdown/ selection area
 
     ; LCD INIT
     rcall LCDInit               ; Initialize the LCD
+
+;Empty out RX after full startup because no real byte would have arrived/ don't care about it yet
+FLUSH_RX: 
+    lds mpr, UCSR1A     ;Check the status flag
+    sbrs mpr, RXC1      ;Is RXC1 high?
+    rjmp FLUSH_DONE     ;Not high so it is clear and we can proceed
+    lds mpr, UDR1       ;pull the byte and throw it away ewwwww
+    rjmp FLUSH_RX       ;do another check just in case
+FLUSH_DONE:
+    sei                 ;now interrupts are allowed
+
 
 
 ;***********************************************************
@@ -144,9 +188,57 @@ WAIT_PD7:
 	sbic PIND, 7        ; Skip next if PD7 is pressed
 	rjmp WAIT_PD7       ; Not pressed keep checking
 
+    ldi waitcnt, 5      
+    rcall Wait          ;Wait for debounce
 	; PD7 pressed so tell opponent im ready
     ldi  mpr, SendReady     ; Ready code 0b11111111 from above
     rcall USART_Send        ; Send it
+
+    ;Check to see if opp is already ready, if so, skip the waiting screen
+    lds mpr, oppReady
+    cpi mpr, 1
+    breq GAME_START
+
+    ldi  ZL, low(STR_READY<<1)      ; Point Z at "Ready. Waiting  "
+    ldi  ZH, high(STR_READY<<1)      ; Load high byte
+    rcall CopyLine1                ; Copy to Line 1 buffer
+    ldi  ZL, low(STR_OPP<<1)        ; Point Z at "for the opponent"
+    ldi  ZH, high(STR_OPP<<1)       ; Load high byte
+    rcall CopyLine2                 ; Copy to Line 2 buffer
+    rcall LCDWrite                  ; Update LCD screen
+
+
+    ;Wait for the opp and resend "ready" every half second just in case there was a weird start condition
+    WAIT_OPP_INIT:
+        ldi mpr, high(TimerHalf)
+        sts TCNT1H, mpr
+        ldi mpr, low(TimerHalf)
+        sts TCNT1L, mpr
+        ldi mpr, (1<<TOV1)      ;clear timer flag
+        out TIFR1, mpr          ;clear any old timer1 overflow flags
+    
+    WAIT_OPP:
+        lds mpr, oppReady       ;Check if background RX set oppReady to 1
+        cpi mpr, 1              ;check if start = yes
+        breq GAME_START
+        sbis TIFR1, TOV1        ;Check if 0.5 secs has passed
+        rjmp WAIT_OPP           ;If not, poll for opp ready
+
+        ldi mpr, SendReady      ;load ready signal again
+        rcall USART_Send        ;send it
+        rjmp WAIT_OPP_INIT      ;restart the timer
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 ;Decide winner:
@@ -260,6 +352,33 @@ CS_LOOP:
     pop  temp                       ; Restore temp
     pop  mpr                        ; Restore mpr
     ret                             ; Return
+
+
+
+;-----------------------------------------------------------
+; Func: Wait
+; Desc: Short busy-wait loop used ONLY for switch debouncing
+;       (each count in waitcnt is ~20 ms at 8 MHz; waitcnt=5 -> ~100 ms).
+;-----------------------------------------------------------
+Wait:
+    push waitcnt                    ; Save waitcnt
+    push ilcnt                      ; Save ilcnt
+    push olcnt                      ; Save olcnt
+W_LOOP:
+    ldi  olcnt, 224                 ; Load outer loop count
+W_OLOOP:
+    ldi  ilcnt, 237                 ; Load inner loop count
+W_ILOOP:
+    dec  ilcnt                      ; Burn clock cycles in inner loop
+    brne W_ILOOP                    ; Keep looping until inner counter hits 0
+    dec  olcnt                      ; Decrement outer counter
+    brne W_OLOOP                    ; Keep looping until outer counter hits 0
+    dec  waitcnt                    ; Decrement total chunk counter
+    brne W_LOOP                     ; Keep looping until requested debounce time finishes
+    pop  olcnt                      ; Restore olcnt
+    pop  ilcnt                      ; Restore ilcnt
+    pop  waitcnt                    ; Restore waitcnt
+    ret                             ; Return to caller
 
 ;***********************************************************
 ;*	Stored Program Data
