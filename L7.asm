@@ -147,6 +147,47 @@ WAIT_PD7:
 	; PD7 pressed so tell opponent im ready
     ldi  mpr, SendReady     ; Ready code 0b11111111 from above
     rcall USART_Send        ; Send it
+
+
+;Decide winner:
+;subtract my hand from opp, will return a result that is between -2 and 2. Add 3 if the result is negative
+;There are only 3 winning conditions, 1 tie conditions, and the rest are losing
+;Rock = 0, paper = 1, scissor = 2
+;Only winning conditions are paper-rock = 1, scissor-paper = 1, aand rock-scissor = -2, but add 3 if negative
+;so also =1
+;First check if it is tie, then check if result is 1, if neither of those, you lost
+
+lds mpr, myHand     ;loading my hand which is 0-2
+lds temp, oppHand   ;loading opp hand
+sub mpr, temp
+brpl RESULT_CHECK   ;if the result is 0 or more, no need to add 3
+subi mpr, -1
+
+    RESULT_CHECK:
+        ;check if tied
+        cpi mpr, 0
+        breq RESULT_DRAW ;if equal result is draw
+        ;Use a truth table kind of thing to check for 1
+        cpi mpr, 1
+        breq RESULT_WIN
+        ldi ZL, low(Lose_Start)
+        ldi ZH, high(Lose_Start)
+        rjmp RESULT_SHOW
+    RESULT_WIN:
+        ldi ZL, low(Win_Start)
+        ldi ZH, high(Win_Start)
+        rjmp RESULT_SHOW
+    RESULT_DRAW:
+        ldi ZL, low(Draw_Start)
+        ldi ZH, high(Draw_Start)
+    RESULT_SHOW:
+        rcall CopyLine1     ;only overwrite the line one buffer/ print the first line so my hands
+        rcall LCDWrLn1      ;stays visable on top line
+
+        rcall Countdown
+
+
+        rjmp MAIN
 	
 
 
