@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1780" height="1000" viewBox="0 0 1780 1000">
+<defs><marker id="ah" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 Z" fill="#000"/></marker></defs>
+<rect width="1780" height="1000" fill="#fff"/>
+<text x="20" y="34" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="bold">Lab 7 Flowchart: Rock Paper Scissors over USART1</text>
+<rect x="20" y="300" width="255" height="300" fill="#fff" stroke="#000" stroke-width="1.5"/>
+<text x="147.5" y="324" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle">Initialization</text>
+<circle cx="34" cy="346" r="2.5" fill="#000"/>
+<text x="42" y="350" font-family="Arial, Helvetica, sans-serif" font-size="12">Stack pointer = RAMEND</text>
+<circle cx="34" cy="367" r="2.5" fill="#000"/>
+<text x="42" y="371" font-family="Arial, Helvetica, sans-serif" font-size="12">PORTB: PB7-4 outputs (LEDs),</text>
+<text x="42" y="386" font-family="Arial, Helvetica, sans-serif" font-size="12">PB3-0 left for LCD</text>
+<circle cx="34" cy="403" r="2.5" fill="#000"/>
+<text x="42" y="407" font-family="Arial, Helvetica, sans-serif" font-size="12">PORTD: PD7, PD4 inputs with</text>
+<text x="42" y="422" font-family="Arial, Helvetica, sans-serif" font-size="12">pull-ups (pressed = 0)</text>
+<circle cx="34" cy="439" r="2.5" fill="#000"/>
+<text x="42" y="443" font-family="Arial, Helvetica, sans-serif" font-size="12">USART1: 2400 baud (UBRR1 = 416),</text>
+<text x="42" y="458" font-family="Arial, Helvetica, sans-serif" font-size="12">double speed, 8 data bits,</text>
+<text x="42" y="473" font-family="Arial, Helvetica, sans-serif" font-size="12">2 stop bits, no parity,</text>
+<text x="42" y="488" font-family="Arial, Helvetica, sans-serif" font-size="12">RX complete interrupt on</text>
+<circle cx="34" cy="505" r="2.5" fill="#000"/>
+<text x="42" y="509" font-family="Arial, Helvetica, sans-serif" font-size="12">Timer1: normal mode,</text>
+<text x="42" y="524" font-family="Arial, Helvetica, sans-serif" font-size="12">prescaler 256 (31,250 counts/s)</text>
+<circle cx="34" cy="541" r="2.5" fill="#000"/>
+<text x="42" y="545" font-family="Arial, Helvetica, sans-serif" font-size="12">Clear oppReady, myHand and</text>
+<text x="42" y="560" font-family="Arial, Helvetica, sans-serif" font-size="12">oppHand = NONE, allowIn = 0</text>
+<circle cx="34" cy="577" r="2.5" fill="#000"/>
+<text x="42" y="581" font-family="Arial, Helvetica, sans-serif" font-size="12">LCDInit, flush RX, sei</text>
+<circle cx="430" cy="480" r="100" fill="#fff" stroke="#000" stroke-width="1.5"/>
+<text x="430" y="452.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle">Main</text>
+<text x="430" y="472.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">Show Welcome screen:</text>
+<text x="430" y="488.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">"Welcome!"</text>
+<text x="430" y="504.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">"Please Press PD7"</text>
+<text x="430" y="520.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">Poll PD7, wait for press</text>
+<circle cx="730" cy="480" r="100" fill="#fff" stroke="#000" stroke-width="1.5"/>
+<text x="730" y="460.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle">Send Ready</text>
+<text x="730" y="480.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">Debounce ~100 ms</text>
+<text x="730" y="496.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">USART_Send $FF (READY)</text>
+<text x="730" y="512.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">Check oppReady flag</text>
+<circle cx="730" cy="190" r="100" fill="#fff" stroke="#000" stroke-width="1.5"/>
+<text x="730" y="162.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle">Wait for Opponent</text>
+<text x="730" y="182.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">Show "Ready, Waiting /</text>
+<text x="730" y="198.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">For the Opponent"</text>
+<text x="730" y="214.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">Poll oppReady</text>
+<text x="730" y="230.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">Resend READY every 0.5 s</text>
+<circle cx="1040" cy="480" r="108" fill="#fff" stroke="#000" stroke-width="1.5"/>
+<text x="1040" y="436.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle">Game Start</text>
+<text x="1040" y="456.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">Send final READY</text>
+<text x="1040" y="472.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">Reset oppReady, myHand,</text>
+<text x="1040" y="488.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">oppHand = NONE</text>
+<text x="1040" y="504.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">Show "Game Start!"</text>
+<text x="1040" y="520.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">allowIn = 1, Countdown (6 s)</text>
+<text x="1040" y="536.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">allowIn = 0</text>
+<circle cx="1040" cy="190" r="100" fill="#fff" stroke="#000" stroke-width="1.5"/>
+<text x="1040" y="162.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle">NextHand</text>
+<text x="1040" y="182.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">Cycle Rock &gt; Paper &gt;</text>
+<text x="1040" y="198.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">Scissors &gt; Rock</text>
+<text x="1040" y="214.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">Send hand to opponent</text>
+<text x="1040" y="230.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">Show hand on line 2</text>
+<circle cx="1340" cy="480" r="100" fill="#fff" stroke="#000" stroke-width="1.5"/>
+<text x="1340" y="452.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle">Reveal Hands</text>
+<text x="1340" y="472.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">Unpicked hand = Rock</text>
+<text x="1340" y="488.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">Line 1: opponent's hand</text>
+<text x="1340" y="504.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">Line 2: my hand</text>
+<text x="1340" y="520.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">Countdown (6 s)</text>
+<circle cx="1640" cy="480" r="100" fill="#fff" stroke="#000" stroke-width="1.5"/>
+<text x="1640" y="444.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle">Result</text>
+<text x="1640" y="464.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">diff = (mine - opp) mod 3</text>
+<text x="1640" y="480.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">0 = Draw, 1 = Won,</text>
+<text x="1640" y="496.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">2 = Lost</text>
+<text x="1640" y="512.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">Show result on line 1</text>
+<text x="1640" y="528.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">Countdown (6 s)</text>
+<circle cx="1340" cy="830" r="100" fill="#fff" stroke="#000" stroke-width="1.5"/>
+<text x="1340" y="794.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle">Countdown</text>
+<text x="1340" y="814.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">Turn on PB7-4</text>
+<text x="1340" y="830.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">4 times: Wait15</text>
+<text x="1340" y="846.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">(TCNT1 = 18661, poll</text>
+<text x="1340" y="862.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">TOV1 = 1.5 s), turn</text>
+<text x="1340" y="878.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">off one LED</text>
+<circle cx="430" cy="830" r="100" fill="#fff" stroke="#000" stroke-width="1.5"/>
+<text x="430" y="794.0" font-family="Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" text-anchor="middle">USART1 RX ISR</text>
+<text x="430" y="814.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">Save mpr, SREG</text>
+<text x="430" y="830.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">$FF: oppReady = 1</text>
+<text x="430" y="846.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">0-2: oppHand = byte</text>
+<text x="430" y="862.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">Else: ignore (noise)</text>
+<text x="430" y="878.0" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle">Restore, reti</text>
+<path d="M275,480 L330,480" fill="none" stroke="#000" stroke-width="1.3" marker-end="url(#ah)"/>
+<path d="M530,480 L630,480" fill="none" stroke="#000" stroke-width="1.3" marker-end="url(#ah)"/>
+<text x="580" y="445" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">PD7 pressed</text>
+<text x="580" y="460" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">(PIND bit 7 = 0)</text>
+<path d="M730,380 L730,290" fill="none" stroke="#000" stroke-width="1.3" marker-end="url(#ah)"/>
+<text x="740" y="342" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" stroke="#fff" stroke-width="4" paint-order="stroke">oppReady = 0</text>
+<path d="M830,480 L932,480" fill="none" stroke="#000" stroke-width="1.3" marker-end="url(#ah)"/>
+<text x="881" y="445" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">oppReady = 1</text>
+<text x="881" y="460" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">(already ready)</text>
+<path d="M801,261 L964,404" fill="none" stroke="#000" stroke-width="1.3" marker-end="url(#ah)"/>
+<text x="905" y="290" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">oppReady = 1</text>
+<text x="905" y="305" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">(set by RX ISR)</text>
+<path d="M1010,376 L1010,286" fill="none" stroke="#000" stroke-width="1.3" marker-end="url(#ah)"/>
+<text x="1000" y="330" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="end" stroke="#fff" stroke-width="4" paint-order="stroke">PD4 pressed</text>
+<text x="1000" y="345" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="end" stroke="#fff" stroke-width="4" paint-order="stroke">(PIND bit 4 = 0)</text>
+<text x="1000" y="360" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="end" stroke="#fff" stroke-width="4" paint-order="stroke">while allowIn = 1</text>
+<path d="M1070,286 L1070,376" fill="none" stroke="#000" stroke-width="1.3" marker-end="url(#ah)"/>
+<text x="1080" y="330" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" stroke="#fff" stroke-width="4" paint-order="stroke">Return to</text>
+<text x="1080" y="345" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" stroke="#fff" stroke-width="4" paint-order="stroke">countdown</text>
+<path d="M1148,480 L1240,480" fill="none" stroke="#000" stroke-width="1.3" marker-end="url(#ah)"/>
+<text x="1190" y="445" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">6 s countdown</text>
+<text x="1190" y="460" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">done</text>
+<path d="M1440,480 L1540,480" fill="none" stroke="#000" stroke-width="1.3" marker-end="url(#ah)"/>
+<text x="1490" y="445" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">6 s countdown</text>
+<text x="1490" y="460" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">done</text>
+<path d="M1640,380 L1640,60 L430,60 L430,380" fill="none" stroke="#000" stroke-width="1.3" marker-end="url(#ah)"/>
+<text x="1040" y="54" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">Return to Main after 6 s result countdown (game loops forever, no END block)</text>
+<path d="M1080,580 L1260,770" fill="none" stroke="#000" stroke-width="1.3" stroke-dasharray="6,4" marker-end="url(#ah)"/>
+<path d="M1340,580 L1340,730" fill="none" stroke="#000" stroke-width="1.3" stroke-dasharray="6,4" marker-end="url(#ah)"/>
+<path d="M1600,572 L1420,770" fill="none" stroke="#000" stroke-width="1.3" stroke-dasharray="6,4" marker-end="url(#ah)"/>
+<text x="1460" y="835" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" stroke="#fff" stroke-width="4" paint-order="stroke">rcall Countdown from</text>
+<text x="1460" y="850" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" stroke="#fff" stroke-width="4" paint-order="stroke">Game Start, Reveal and Result;</text>
+<text x="1460" y="865" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="start" stroke="#fff" stroke-width="4" paint-order="stroke">returns after 6 s</text>
+<path d="M130,830 L330,830" fill="none" stroke="#000" stroke-width="1.3" marker-end="url(#ah)"/>
+<text x="85" y="800" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">Opponent's byte</text>
+<text x="85" y="815" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">arrives at any time</text>
+<text x="85" y="830" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">(RXC1 = 1)</text>
+<path d="M505,764 L690,572" fill="none" stroke="#000" stroke-width="1.3" stroke-dasharray="6,4" marker-end="url(#ah)"/>
+<text x="640" y="700" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">Writes oppReady / oppHand</text>
+<text x="640" y="715" font-family="Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" stroke="#fff" stroke-width="4" paint-order="stroke">in SRAM; Main reads them</text>
+<line x1="20" y1="955" x2="70" y2="955" stroke="#000" stroke-width="1.3"/>
+<text x="78" y="959" font-family="Arial, Helvetica, sans-serif" font-size="12">Program flow</text>
+<line x1="190" y1="955" x2="240" y2="955" stroke="#000" stroke-width="1.3" stroke-dasharray="6,4"/>
+<text x="248" y="959" font-family="Arial, Helvetica, sans-serif" font-size="12">Subroutine call / data shared with the interrupt</text>
+</svg>
